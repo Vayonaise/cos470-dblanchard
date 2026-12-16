@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Week 12 Starter -- Animation & Interaction</title>
+  <title>Capstone - Plinko</title>
   <style>
     html, body { height: 100%; margin: 0; }
     canvas { width: 100%; height: 100%; display: block; }
@@ -101,46 +101,60 @@
     function translation(tx,ty,tz){ return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,tx,ty,tz,1]); }
     function rotationX(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]); }
     function rotationY(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]); }
+    function rotationZ(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]); }
     function perspective(fovy,aspect,near,far){ const f=1/Math.tan(fovy/2),nf=1/(near-far); return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0]); }
     function multiply(a,b){ const o=new Float32Array(16); for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;} return o; }
 
-    function makeCube() {
-      const p = [
-        [-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[-0.5,0.5,-0.5],
-        [-0.5,-0.5, 0.5],[0.5,-0.5, 0.5],[0.5,0.5, 0.5],[-0.5,0.5, 0.5],
-      ];
-      const faces = [
-        { idx:[4,5,6,7], n:[0,0,1],  c:[0.90,0.35,0.30] },
-        { idx:[1,0,3,2], n:[0,0,-1], c:[0.30,0.65,0.45] },
-        { idx:[5,1,2,6], n:[1,0,0],  c:[0.30,0.50,0.85] },
-        { idx:[0,4,7,3], n:[-1,0,0], c:[0.95,0.80,0.30] },
-        { idx:[7,6,2,3], n:[0,1,0],  c:[0.65,0.40,0.75] },
-        { idx:[0,1,5,4], n:[0,-1,0], c:[0.35,0.75,0.80] },
-      ];
+    function makeSphere(r, latSteps, lonSteps, colA, colB) {
       const out = [];
-      for (const f of faces) {
-        const [a,b,c,d] = f.idx;
-        for (const i of [a,b,c,a,c,d]) out.push(...p[i], ...f.n, ...f.c);
+      function vert(i, j, col) {
+        const th = Math.PI * i / latSteps, ph = 2 * Math.PI * j / lonSteps;
+        const n = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+        out.push(r * n[0], r * n[1], r * n[2], ...n, ...col);   //data: x,y,z, nx,ny,nz, r,g,b
       }
-      return new Float32Array(out);
-    }
+      for (let i = 0; i < latSteps; i++) {
+        for (let j = 0; j < lonSteps; j++) {
+          const col = Math.floor(j / 2) % 2 ? colA : colB;      
+          for (const [di, dj] of [[0,0],[1,0],[1,1], [0,0],[1,1],[0,1]]) vert(i + di, j + dj, col);
+          }
+        }
+
+  return new Float32Array(out);
+  }
     
     const program = createProgram(gl, vertexSource, fragmentSource);
+    function createMesh(data) {           // data: x,y,z, nx,ny,nz, r,g,b per vertex
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      const F = Float32Array.BYTES_PER_ELEMENT, stride = 9 * F;
+      const aPosition = gl.getAttribLocation(program, "a_position");
+      gl.enableVertexAttribArray(aPosition);
+      gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, stride, 0);
+      const aNormal = gl.getAttribLocation(program, "a_normal");
+      gl.enableVertexAttribArray(aNormal);
+      gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, stride, 3 * F);
+      const aColor = gl.getAttribLocation(program, "a_color");
+      gl.enableVertexAttribArray(aColor);
+      gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 6 * F);
+      gl.bindVertexArray(null);
+    return { vao, count: data.length / 9 };
+    }
 
-    const data = makeCube();
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const F = Float32Array.BYTES_PER_ELEMENT, stride = 9 * F;
-    const aPosition = gl.getAttribLocation(program, "a_position");
-    gl.enableVertexAttribArray(aPosition);
-    gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, stride, 0);
-    const aNormal = gl.getAttribLocation(program, "a_normal");
-    gl.enableVertexAttribArray(aNormal);
-    gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, stride, 3 * F);
-    const aColor = gl.getAttribLocation(program, "a_color");
-    gl.enableVertexAttribArray(aColor);
-    gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 6 * F);
+    const pegMesh  = createMesh(makeSphere(0.12, 8, 12, [0.8,0.8,0.85], [0.8,0.8,0.85]));
+    const ballMesh = createMesh(makeSphere(0.3, 16, 24, [0.95,0.35,0.3], [0.95,0.85,0.3]));
+    const PEG_ROWS = 8, PEG_COLS = 9, SPACING_X = 1.0, SPACING_Y = 0.9, TOP = 3.5;
+    const pegs = [];
+
+    for (let row = 0; row < PEG_ROWS; row++) {
+      const offset = (row % 2) * SPACING_X / 2;
+        for (let col = 0; col < PEG_COLS; col++) {
+        pegs.push({ x: (col - (PEG_COLS - 1) / 2) * SPACING_X + offset, y: TOP - row * SPACING_Y });
+      }
+    }
+
     const uMVP = gl.getUniformLocation(program, "u_mvp");
     const uModel = gl.getUniformLocation(program, "u_model");
     const uAmbient = gl.getUniformLocation(program, "u_ambient");
@@ -153,57 +167,38 @@
     const uLight2Pos = gl.getUniformLocation(program, "u_light2Pos");
     const uLight2Color = gl.getUniformLocation(program, "u_light2Color");
 
+    function drawMesh(mesh, model, VP) {
+      gl.uniformMatrix4fv(uModel, false, model);
+      gl.uniformMatrix4fv(uMVP, false, multiply(VP, model));
+      gl.bindVertexArray(mesh.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    }
+
     gl.enable(gl.DEPTH_TEST);
 
-    const viewDist = 3;
+    const viewDist = 10;
 
     // ---- interaction state ----
-    let angleX = 0.4, angleY = 0.6;
+    let ballX = 0, ballSpin = 0;
     let last = 0;
 
     const keys = {};
-    const USED_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+    const USED_KEYS = ["ArrowLeft", "ArrowRight"];
     addEventListener("keydown", (e) => {
-      if (USED_KEYS.includes(e.key)) {
-        keys[e.key] = true;
-        e.preventDefault();
-      }
+      if (USED_KEYS.includes(e.key)) { keys[e.key] = true; e.preventDefault(); }
     });
     addEventListener("keyup", (e) => {
       if (USED_KEYS.includes(e.key)) keys[e.key] = false;
     });
 
-    let dragging = false, lastX = 0, lastY = 0;
-    canvas.addEventListener("pointerdown", (e) => {
-      dragging = true; lastX = e.clientX; lastY = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
-    });
-    canvas.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      angleY += (e.clientX - lastX) * 0.01;
-      angleX += (e.clientY - lastY) * 0.01;
-      lastX = e.clientX; lastY = e.clientY;
-    });
-    canvas.addEventListener("pointerup", () => { dragging = false; });
-    canvas.addEventListener("pointercancel", () => { dragging = false; });
-    let autoSpin = true;
-    addEventListener("keydown", (e) => {
-    if (e.key === " " && !e.repeat) { autoSpin = !autoSpin; e.preventDefault(); }
-    });
-
-
-
-
       function frame(t) {
         const dt = last ? (t - last) / 1000 : 0;   // seconds since last frame
         last = t;
-        if (autoSpin) angleY += 0.5 * dt;
 
-      const KEY_SPEED = 1.5; 
-      if (keys["ArrowLeft"])  angleY -= KEY_SPEED * dt;
-      if (keys["ArrowRight"]) angleY += KEY_SPEED * dt;
-      if (keys["ArrowUp"])    angleX -= KEY_SPEED * dt;
-      if (keys["ArrowDown"])  angleX += KEY_SPEED * dt;
+      const MOVE_SPEED = 3, BALL_R = 0.3;
+      if (keys["ArrowLeft"])  { ballX -= MOVE_SPEED * dt; ballSpin += MOVE_SPEED / BALL_R * dt; }
+      if (keys["ArrowRight"]) { ballX += MOVE_SPEED * dt; ballSpin -= MOVE_SPEED / BALL_R * dt; }
+      ballX = Math.max(-4, Math.min(4, ballX));
 
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(canvas.clientWidth * dpr);
@@ -211,28 +206,26 @@
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, canvas.width, canvas.height);
 
-      const model = multiply(rotationY(angleY), rotationX(angleX));
       const aspect = canvas.width / canvas.height;
       const P = perspective(50 * Math.PI / 180, aspect, 0.1, 100);
       const Vm = translation(0, 0, -viewDist);
-      const mvp = multiply(multiply(P, Vm), model);
+      const VP = multiply(P, Vm);
 
       gl.useProgram(program);
-      gl.uniformMatrix4fv(uMVP, false, mvp);
-      gl.uniformMatrix4fv(uModel, false, model);
       // eye position + point lights
       gl.uniform3f(uViewPos, 0, 0, viewDist);
-      gl.uniform3f(uLightPos, 1.0, 0.8, 1.5);
-      gl.uniform3f(uLightColor, 1.0, 0.92, 0.8); 
-      gl.uniform3f(uLight2Pos, -1.5, -0.6, 1.2);
+      gl.uniform3f(uLightPos, 1.0, 0.8, 1.2);
+      gl.uniform3f(uLightColor, 1.0, 0.92, 1); 
+      gl.uniform3f(uLight2Pos, -1.5, -0.6, 7);
       gl.uniform3f(uLight2Color, 0.3, 0.45, 0.9);
-      
+
       gl.uniform1f(uAmbient, 0.12);
       gl.uniform1f(uShininess, 32.0);
 
       gl.clearColor(0.10, 0.12, 0.16, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, 36);
+      for (const p of pegs) drawMesh(pegMesh, translation(p.x, p.y, 0), VP);
+      drawMesh(ballMesh, multiply(translation(ballX, TOP + 1, 0), rotationZ(ballSpin)), VP);
 
       requestAnimationFrame(frame);
     }
