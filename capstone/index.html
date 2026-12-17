@@ -203,27 +203,27 @@
     }
 
     function stepPhysics(h) {
-  ballVY += GRAVITY * h;
-  ballX += ballVX * h;
-  ballY += ballVY * h;
+      ballVY += GRAVITY * h;
+      ballX += ballVX * h;
+      ballY += ballVY * h;
 
-  for (const p of pegs) {
-    if (!p.alive) continue;
-    const dx = ballX - p.x, dy = ballY - p.y;
-    const dist = Math.hypot(dx, dy), minDist = BALL_R + PEG_R;
-    if (dist > 0 && dist < minDist) {
-      p.hit = true;
-      const nx = dx / dist, ny = dy / dist;
-      ballX = p.x + nx * minDist;
-      ballY = p.y + ny * minDist;
-      const a = (Math.random() - 0.5) * 0.3;
-      const rx = nx * Math.cos(a) - ny * Math.sin(a), ry = nx * Math.sin(a) + ny * Math.cos(a);
-      const vn = ballVX * rx + ballVY * ry;
-      if (vn < 0) { ballVX -= (1 + BOUNCE) * vn * rx; ballVY -= (1 + BOUNCE) * vn * ry; }
+      for (const p of pegs) {
+        if (!p.alive) continue;
+        const dx = ballX - p.x, dy = ballY - p.y;
+        const dist = Math.hypot(dx, dy), minDist = BALL_R + PEG_R;
+        if (dist > 0 && dist < minDist) {
+          p.hit = true;
+          const nx = dx / dist, ny = dy / dist;
+          ballX = p.x + nx * minDist;
+          ballY = p.y + ny * minDist;
+          const a = (Math.random() - 0.5) * 0.3;
+          const rx = nx * Math.cos(a) - ny * Math.sin(a), ry = nx * Math.sin(a) + ny * Math.cos(a);
+          const vn = ballVX * rx + ballVY * ry;
+        if (vn < 0) { ballVX -= (1 + BOUNCE) * vn * rx; ballVY -= (1 + BOUNCE) * vn * ry; }
+        }
+      }
+      ballSpin -= ballVX / BALL_R * h;
     }
-  }
-    ballSpin -= ballVX / BALL_R * h;
-  }
 
     gl.enable(gl.DEPTH_TEST);
 
