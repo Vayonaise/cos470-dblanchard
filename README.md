@@ -27,3 +27,5 @@ Weekly submissions for COS 470 - Computer Graphics. Submissions were done utiliz
 - [Week 12](week12/) – Move objects over time, simple keyboard/mouse input
 
 - [Week 13](week13/) – Alpha blending with translucent quads and a cube, compare blend functions and draw order
+
+- [Capstone] (capstone/) - Plinko board clear 'toy'
